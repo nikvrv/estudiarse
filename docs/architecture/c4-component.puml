@@ -1,0 +1,94 @@
+@startuml C4_Backend_Components
+
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title C4 Level 3 — Components: Backend API
+
+Container_Boundary(api, "Backend API — FastAPI Modular Monolith") {
+
+    Component(api_routes, "API Routes", "FastAPI Routers", "Тонкий HTTP слой: validation, auth, response mapping")
+
+    Component(lexicon_app, "Lexicon Application", "Use cases", "ImportLexeme, NormalizeEntry, ApproveSense")
+
+    Component(generation_app, "Generation Application", "Use cases", "GenerateLearningContent, RegenerateExercises")
+
+    Component(packs_app, "Packs Application", "Use cases", "BuildPack, PublishPack, GetManifest")
+
+    Component(users_app, "Users Application", "Use cases", "SyncProgress, GetDueReviews")
+
+    Component(lexicon_domain, "Lexicon Domain", "Entities / Value Objects", "Language, Lexeme, Sense, RegionalUsage")
+
+    Component(generation_domain, "Generation Domain", "Prompt tasks / schemas", "LearningContent, ExerciseDraft, GenerationJob")
+
+    Component(packs_domain, "Packs Domain", "Pack model", "LearningPack, PackManifest, PackVersion")
+
+    Component(dictionary_port, "DictionaryLookupPort", "Port", "Единый интерфейс для DLE, ASALE, RAG, DIEC и других источников")
+
+    Component(llm_port, "LlmPort", "Port", "Единый интерфейс для Ollama, mlx-lm, OpenAI, vLLM")
+
+    Component(repo_port, "Repository Ports", "Ports", "LexiconRepository, ExerciseRepository, PackRepository")
+
+    Component(storage_port, "PackStoragePort", "Port", "Единый интерфейс для MinIO, local FS, Cloudflare R2")
+
+    Component(dle_adapter, "DLE / RAE Adapter", "Outbound Adapter", "Lookup испанских слов")
+    Component(asale_adapter, "ASALE Adapter", "Outbound Adapter", "Lookup americanismos / LatAm usage")
+    Component(rag_adapter, "RAG Adapter", "Outbound Adapter", "Lookup галисийского языка")
+    Component(diec_adapter, "DIEC Adapter", "Outbound Adapter", "Lookup каталанского языка")
+
+    Component(ollama_adapter, "Ollama Adapter", "Outbound Adapter", "Локальная генерация через Qwen/Salamandra/RigoChat")
+
+    Component(postgres_adapter, "Postgres Adapter", "Outbound Adapter", "SQLAlchemy repositories")
+
+    Component(pack_storage_adapter, "Pack Storage Adapter", "Outbound Adapter", "MinIO / R2 / local filesystem")
+
+    Component(sqlite_pack_builder, "SQLite Pack Builder", "Pack Adapter", "Собирает downloadable SQLite packs")
+}
+
+ContainerDb(postgres, "PostgreSQL", "Postgres")
+System_Ext(dle_rae, "DLE / RAE", "Spanish source")
+System_Ext(asale, "ASALE", "LatAm source")
+System_Ext(rag, "RAG", "Galician source")
+System_Ext(diec, "DIEC", "Catalan source")
+System_Ext(ollama, "Ollama", "Local LLM")
+Container_Ext(storage, "Object Storage", "MinIO / Cloudflare R2")
+
+Rel(api_routes, lexicon_app, "Calls")
+Rel(api_routes, generation_app, "Calls")
+Rel(api_routes, packs_app, "Calls")
+Rel(api_routes, users_app, "Calls")
+
+Rel(lexicon_app, lexicon_domain, "Uses")
+Rel(generation_app, generation_domain, "Uses")
+Rel(packs_app, packs_domain, "Uses")
+
+Rel(lexicon_app, dictionary_port, "Uses")
+Rel(lexicon_app, repo_port, "Uses")
+
+Rel(generation_app, llm_port, "Uses")
+Rel(generation_app, repo_port, "Uses")
+
+Rel(packs_app, repo_port, "Uses")
+Rel(packs_app, storage_port, "Uses")
+Rel(packs_app, sqlite_pack_builder, "Uses")
+
+Rel(users_app, repo_port, "Uses")
+
+Rel(dictionary_port, dle_adapter, "Implemented by")
+Rel(dictionary_port, asale_adapter, "Implemented by")
+Rel(dictionary_port, rag_adapter, "Implemented by")
+Rel(dictionary_port, diec_adapter, "Implemented by")
+
+Rel(llm_port, ollama_adapter, "Implemented by")
+Rel(repo_port, postgres_adapter, "Implemented by")
+Rel(storage_port, pack_storage_adapter, "Implemented by")
+
+Rel(dle_adapter, dle_rae, "HTTP lookup")
+Rel(asale_adapter, asale, "HTTP lookup")
+Rel(rag_adapter, rag, "HTTP lookup")
+Rel(diec_adapter, diec, "HTTP lookup")
+
+Rel(ollama_adapter, ollama, "HTTP API")
+Rel(postgres_adapter, postgres, "SQL")
+Rel(pack_storage_adapter, storage, "S3-compatible API")
+
+@enduml

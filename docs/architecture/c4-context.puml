@@ -1,0 +1,33 @@
+@startuml C4_Context
+
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title C4 Level 1 — System Context: Multilingual Lexical Learning Backend
+
+Person(learner, "Пользователь", "Изучает лексику в мобильном приложении")
+Person(content_manager, "Контент-менеджер / разработчик", "Импортирует слова, ревьюит контент, собирает паки")
+
+System(mobile_app, "Mobile App", "Offline-first приложение для тренировки vocabulary")
+System(backend, "Lexical Learning Backend", "Backend для импорта слов, генерации учебного контента и сборки паков")
+
+System_Ext(dle_rae, "DLE / RAE", "Источник испанской лексики")
+System_Ext(asale, "ASALE", "Источник американизмов и региональной лексики LatAm")
+System_Ext(rag, "RAG", "Источник галисийского языка")
+System_Ext(diec, "DIEC / IEC", "Источник каталанского языка")
+System_Ext(ollama, "Ollama / Local LLM", "Локальная LLM для генерации объяснений и упражнений")
+System_Ext(cdn, "CDN / Object Storage", "Раздаёт готовые vocabulary packs")
+
+Rel(learner, mobile_app, "Тренирует слова, скачивает обновления")
+Rel(mobile_app, backend, "Синхронизирует прогресс, получает manifest")
+Rel(mobile_app, cdn, "Скачивает SQLite/JSON packs")
+
+Rel(content_manager, backend, "Импортирует слова, запускает генерацию, ревьюит контент")
+
+Rel(backend, dle_rae, "Lookup испанских слов")
+Rel(backend, asale, "Lookup LatAm / regional usage")
+Rel(backend, rag, "Lookup галисийских слов")
+Rel(backend, diec, "Lookup каталанских слов")
+Rel(backend, ollama, "Запрашивает генерацию контента")
+Rel(backend, cdn, "Публикует готовые packs")
+
+@enduml

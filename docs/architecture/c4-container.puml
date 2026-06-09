@@ -1,0 +1,53 @@
+@startuml C4_Containers
+
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+title C4 Level 2 — Containers: Lexical Learning Backend
+
+Person(content_manager, "Контент-менеджер / разработчик")
+Person(learner, "Пользователь")
+
+System_Boundary(system, "Multilingual Lexical Learning Platform") {
+
+    Container(mobile_app, "Mobile App", "Swift/Kotlin/Flutter + SQLite", "Offline-first приложение для изучения vocabulary")
+
+    Container(api, "Backend API", "FastAPI", "REST API для импорта слов, manifest, прогресса, генерации и ревью")
+
+    ContainerDb(postgres, "PostgreSQL", "Postgres", "Source of truth: lexemes, senses, usages, exercises, jobs, packs")
+
+    Container(worker, "Generation Worker", "Python Worker", "Фоновая генерация учебного контента через LLM")
+
+    Container(pack_builder, "Pack Builder", "Python CLI/Worker", "Собирает SQLite/JSON packs для мобилок")
+
+    Container(storage, "Object Storage", "MinIO locally / Cloudflare R2 in prod", "Хранит готовые packs и manifest")
+
+    Container(admin, "Admin UI", "Web UI later / Swagger for MVP", "Ревью контента, approve/reject, запуск сборки паков")
+}
+
+System_Ext(ollama, "Ollama / Local LLM", "Qwen / Salamandra / RigoChat локально")
+System_Ext(dle_rae, "DLE / RAE", "Испанский словарь")
+System_Ext(asale, "ASALE", "Американизмы / LatAm")
+System_Ext(language_sources, "Other language sources", "RAG, DIEC, Euskaltzaindia и др.")
+
+Rel(learner, mobile_app, "Использует приложение")
+Rel(mobile_app, api, "GET /manifest, POST /sync-progress")
+Rel(mobile_app, storage, "Скачивает packs")
+
+Rel(content_manager, admin, "Работает с контентом")
+Rel(admin, api, "REST API")
+
+Rel(api, postgres, "Read/write")
+Rel(api, worker, "Создаёт generation jobs")
+Rel(api, pack_builder, "Запускает сборку packs")
+Rel(api, storage, "Отдаёт ссылки на packs")
+
+Rel(worker, postgres, "Читает raw entries, пишет generated content")
+Rel(worker, ollama, "Generate JSON content")
+Rel(worker, dle_rae, "Lookup Spanish lexemes")
+Rel(worker, asale, "Lookup regional Spanish usage")
+Rel(worker, language_sources, "Lookup other languages")
+
+Rel(pack_builder, postgres, "Читает approved content")
+Rel(pack_builder, storage, "Публикует SQLite/JSON packs + manifest")
+
+@enduml
